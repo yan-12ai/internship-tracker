@@ -39,6 +39,30 @@ export function errorMessage(error) {
   return 'Something went wrong.';
 }
 
+function readBlobText(blob) {
+  if (typeof blob.text === 'function') return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+// A request made with responseType: 'blob' gets its error body as a Blob too, so errorMessage()
+// can't see the server's { error } message. This reads the Blob and, if it holds JSON, puts the
+// parsed object back in its place. Anything else leaves the error as it was.
+export async function parseBlobError(error) {
+  const data = error?.response?.data;
+  if (typeof Blob === 'undefined' || !(data instanceof Blob)) return error;
+  try {
+    error.response.data = JSON.parse(await readBlobText(data));
+  } catch {
+    // Not JSON (or unreadable): errorMessage() falls back to its generic message.
+  }
+  return error;
+}
+
 // Field errors from the server, as { fieldName: message }, for showing under each input.
 export function fieldErrors(error) {
   const details = error.response?.data?.details || [];

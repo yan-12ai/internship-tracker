@@ -4,6 +4,7 @@ import { Application, STATUSES } from '../models/Application.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { HttpError } from '../middleware/errors.js';
+import { toCsv, csvDate } from '../lib/csv.js';
 import { applicationSchema, applicationUpdateSchema, listQuerySchema, SORTS } from '../schemas.js';
 
 export const applicationsRouter = Router();
@@ -84,6 +85,29 @@ applicationsRouter.get('/stats', async (req, res) => {
   const total = Object.values(byStatus).reduce((sum, n) => sum + n, 0);
 
   res.json({ total, byStatus, upcoming });
+});
+
+// GET /api/applications/export: every one of the user's applications as a CSV file.
+// Registered before "/:id" so "export" is not taken for an id.
+applicationsRouter.get('/export', async (req, res) => {
+  const applications = await Application.find({ user: req.userId }).sort({ createdAt: -1 });
+  const rows = [
+    ['Company', 'Role', 'Location', 'Status', 'Applied', 'Deadline', 'Stipend', 'Link'],
+    ...applications.map((a) => [
+      a.company,
+      a.role,
+      a.location,
+      a.status,
+      csvDate(a.appliedOn),
+      csvDate(a.deadline),
+      a.stipend,
+      a.link,
+    ]),
+  ];
+  const today = new Date().toISOString().slice(0, 10);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="applications-${today}.csv"`);
+  res.send(toCsv(rows));
 });
 
 applicationsRouter.post('/', validate(applicationSchema), async (req, res) => {

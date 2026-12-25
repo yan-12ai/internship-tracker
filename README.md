@@ -97,6 +97,7 @@ All `/api/applications` routes need `Authorization: Bearer <token>`.
 | GET | `/api/auth/me` | The logged-in user. |
 | GET | `/api/applications` | List with `q`, `status`, `sort` (`newest`, `oldest`, `deadline`, `company`), `page`, `limit`. Returns `{ items, total, page, pages }`. |
 | GET | `/api/applications/stats` | `{ total, byStatus, upcoming }` for the dashboard. |
+| GET | `/api/applications/export` | All of your applications as a CSV download (company, role, location, status, applied, deadline, stipend, link). |
 | POST | `/api/applications` | Create. |
 | GET | `/api/applications/:id` | Read one. |
 | PATCH | `/api/applications/:id` | Update any fields. |

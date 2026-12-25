@@ -108,6 +108,81 @@ describe('applications', () => {
   });
 });
 
+describe('export', () => {
+  const HEADER = 'Company,Role,Location,Status,Applied,Deadline,Stipend,Link';
+  const exportCsv = (auth) => request(app).get('/api/applications/export').set('Authorization', auth.Authorization);
+  // The file starts with a byte order mark for Excel; drop it (if the text decoder kept it) to compare lines.
+  const lines = (res) => res.text.replace(/^\uFEFF/, '').split('\r\n').filter(Boolean);
+
+  it('requires a login', async () => {
+    expect((await request(app).get('/api/applications/export')).status).toBe(401);
+  });
+
+  it('sends every application as a CSV download with the chosen columns', async () => {
+    const auth = await registerUser();
+    await create(auth, {
+      company: 'Google',
+      role: 'SWE Intern',
+      location: 'Bengaluru',
+      status: 'Interview',
+      appliedOn: '2026-03-15',
+      deadline: '2026-04-01',
+      stipend: '₹80,000/month',
+      link: 'https://careers.google.com/jobs/1',
+      notes: 'not exported',
+    });
+    await create(auth, { company: 'Zoho', role: 'Developer Intern' });
+
+    const res = await exportCsv(auth);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(res.headers['content-disposition']).toMatch(/^attachment; filename="applications-\d{4}-\d{2}-\d{2}\.csv"$/);
+
+    const [header, ...rows] = lines(res);
+    expect(header).toBe(HEADER);
+    expect(rows).toHaveLength(2);
+    expect(rows).toContain(
+      'Google,SWE Intern,Bengaluru,Interview,2026-03-15,2026-04-01,"₹80,000/month",https://careers.google.com/jobs/1',
+    );
+    expect(rows).toContain('Zoho,Developer Intern,,Applied,,,,');
+    expect(res.text).not.toContain('not exported');
+  });
+
+  it('starts the file with a UTF-8 byte order mark', async () => {
+    const auth = await registerUser();
+    const res = await exportCsv(auth)
+      .buffer(true)
+      .parse((stream, done) => {
+        const chunks = [];
+        stream.on('data', (c) => chunks.push(c));
+        stream.on('end', () => done(null, Buffer.concat(chunks)));
+      });
+    expect([...res.body.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  });
+
+  it("only includes the logged-in user's applications", async () => {
+    const alice = await registerUser('alice@example.com');
+    const bob = await registerUser('bob@example.com');
+    await create(alice, { company: 'Acme', role: 'Intern' });
+
+    const aliceRows = lines(await exportCsv(alice));
+    expect(aliceRows).toHaveLength(2);
+    expect(aliceRows[1]).toMatch(/^Acme,/);
+
+    const bobRes = await exportCsv(bob);
+    expect(bobRes.status).toBe(200);
+    expect(lines(bobRes)).toEqual([HEADER]);
+  });
+
+  it('quotes commas, quotes and line breaks, and neutralises formulas', async () => {
+    const auth = await registerUser();
+    await create(auth, { company: 'Say "Hi", Inc', role: 'Line one\nLine two', location: '=HYPERLINK("x")', stipend: '-' });
+
+    const body = (await exportCsv(auth)).text.replace(/^\uFEFF/, '');
+    expect(body).toBe(`${HEADER}\r\n"Say ""Hi"", Inc","Line one\nLine two","'=HYPERLINK(""x"")",Applied,,,'-,\r\n`);
+  });
+});
+
 describe('deadline sort across pages', () => {
   it('lists the nearest deadline first and applications without a deadline last, on every page', async () => {
     const auth = await registerUser();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, errorMessage } from '../api/client';
+import { api, errorMessage, parseBlobError } from '../api/client';
 import { STATUSES, formatDate } from '../lib/format';
 import StatusBadge from '../components/StatusBadge';
 
@@ -17,6 +17,7 @@ export default function Applications() {
   const [search, setSearch] = useState(q);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +42,29 @@ export default function Applications() {
     setParams(next);
   }
 
+  // The login token is a header, not a cookie, so a plain link can't download the file.
+  // Fetch it through the api client instead and hand the result to the browser as a download.
+  async function handleExport() {
+    setExporting(true);
+    setError('');
+    try {
+      const res = await api.get('/applications/export', { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `applications-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Give the browser a moment to start the download before freeing the file.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setError(errorMessage(await parseBlobError(err)));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function handleDelete(app) {
     if (!window.confirm(`Delete ${app.company} – ${app.role}? This cannot be undone.`)) return;
     try {
@@ -55,9 +79,14 @@ export default function Applications() {
     <>
       <div className="page-head">
         <h1>Applications</h1>
-        <Link className="button" to="/applications/new">
-          + Add application
-        </Link>
+        <div className="page-actions">
+          <button className="button secondary" onClick={handleExport} disabled={exporting}>
+            {exporting ? 'Exporting…' : 'Export CSV'}
+          </button>
+          <Link className="button" to="/applications/new">
+            + Add application
+          </Link>
+        </div>
       </div>
 
       <form
