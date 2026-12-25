@@ -1,0 +1,4 @@
+# Keep line endings consistent and never treat images as text
+* text=auto
+*.png binary
+*.jpg binary

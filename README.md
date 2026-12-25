@@ -20,7 +20,7 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) web app for keeping tra
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, React Router 7, Axios, Vite 6, plain CSS |
-| Backend | Node.js 20+, Express 5, Mongoose 8, Zod (validation), bcryptjs, jsonwebtoken, Helmet, express-rate-limit |
+| Backend | Node.js 20+, Express 5, Mongoose 9, Zod 4 (validation), bcryptjs, jsonwebtoken, Helmet, express-rate-limit |
 | Database | MongoDB Atlas (free M0 cluster) |
 | Testing | Vitest, Supertest, mongodb-memory-server, React Testing Library |
 

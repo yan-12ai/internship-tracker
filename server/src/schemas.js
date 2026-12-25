@@ -14,7 +14,7 @@ export const loginSchema = z.object({
 
 // An empty date field from the form arrives as "", which means "no date".
 const optionalDate = z
-  .union([z.literal(''), z.null(), z.coerce.date({ invalid_type_error: 'Enter a valid date' })])
+  .union([z.literal(''), z.null(), z.coerce.date({ error: 'Enter a valid date' })])
   .optional()
   .transform((value) => (value === '' ? null : value));
 
