@@ -1,19 +1,19 @@
 # Internship Tracker
 
-A full-stack **MERN** (MongoDB, Express, React, Node.js) web app for keeping track of internship applications: where you applied, what stage each one is at, and which deadlines are coming up.
+Internship Tracker is a full-stack **MERN** app for organizing internship applications. Keep company and role details, track each application’s progress, and see upcoming deadlines in one place.
 
 ![Dashboard](docs/screenshots/02-dashboard.png)
 
 ## Features
 
-- **Accounts:** sign up, log in and log out. Passwords are hashed with bcrypt, sessions use JSON Web Tokens, and each user only ever sees their own applications.
-- **Applications:** add, edit and delete applications with company, role, location, status, applied date, next deadline, job link, stipend and notes.
-- **Six stages:** Wishlist → Applied → Assessment → Interview → Offer / Rejected, each with its own colour.
-- **Search, filter and sort:** search by company, role or location; filter by status; sort by newest, oldest, nearest deadline or company; 10 per page. Filters are kept in the URL, so a filtered view can be bookmarked or refreshed.
-- **Dashboard:** totals, applications in progress, interviews and offers, a bar for each stage, and every deadline in the next 7 days ("Tomorrow", "In 3 days").
-- **Validation everywhere:** the form checks required fields straight away, and the server checks every field again and returns one message per field, shown under the right input.
-- **Security basics:** rate limiting on login and sign-up, security headers (Helmet), CORS limited to the client, a size limit on request bodies, and the same error for a wrong email or a wrong password.
-- **Tests:** 14 API tests (Vitest + Supertest against a throwaway in-memory MongoDB) and 5 client tests (React Testing Library).
+- **Accounts:** Sign up, log in, and manage your own applications. Passwords are hashed with bcrypt, and authentication uses JSON Web Tokens.
+- **Applications:** Add, edit, or delete entries with the company, role, location, status, application date, deadline, job link, stipend, and notes.
+- **Six stages:** Move applications through Wishlist, Applied, Assessment, Interview, Offer, or Rejected. Each stage has its own colour.
+- **Search, filter, and sort:** Find applications by company, role, or location; filter by status; and sort by date, deadline, or company. Results are paginated at 10 per page, and filters stay in the URL so you can refresh or bookmark a view.
+- **Dashboard:** See application totals, items in progress, interviews, offers, a breakdown by stage, and deadlines coming up in the next seven days.
+- **Validation:** The form checks required fields as you fill it out. The server validates every field too and returns messages beside the relevant inputs.
+- **Security:** Login and sign-up are rate-limited. Helmet sets security headers, CORS is restricted to the client, request bodies have a size limit, and login errors don’t reveal whether an email is registered.
+- **Tests:** 14 API tests using Vitest and Supertest with an in-memory MongoDB, plus 5 client tests using React Testing Library.
 
 ## Tech stack
 
@@ -44,7 +44,7 @@ flowchart LR
   M --> DB[(MongoDB Atlas)]
 ```
 
-**How a request flows** (for example, changing an application's status):
+**How a request works** (for example, when you change an application’s status):
 
 1. `Applications` or `ApplicationEditor` calls `api.patch('/applications/:id', values)` (`client/src/api/client.js`), which adds `Authorization: Bearer <token>`.
 2. In development, Vite forwards `/api/*` to Express on port 5000 (`client/vite.config.js`).
@@ -104,7 +104,7 @@ All `/api/applications` routes need `Authorization: Bearer <token>`.
 | DELETE | `/api/applications/:id` | Delete. |
 | GET | `/api/health` | `{ status: "ok" }` |
 
-Errors always look like `{ "error": "message", "details": [{ "field": "link", "message": "…" }] }`.
+Errors use a consistent format: `{ "error": "message", "details": [{ "field": "link", "message": "…" }] }`.
 
 ## Setup
 
@@ -144,7 +144,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 npm run dev
 ```
 
-Open http://localhost:5173 and create an account. The API runs on http://localhost:5000.
+Visit http://localhost:5173 to create an account. The API is available at http://localhost:5000.
 
 ### 5. Test
 
@@ -162,27 +162,11 @@ The API tests start a throwaway in-memory MongoDB (downloaded on the first run),
 | **Applications**, sorted by nearest deadline ![Applications](docs/screenshots/03-applications.png) | **Search and filter** (Interview, "intern") ![Filtered](docs/screenshots/04-filtered.png) |
 | **Validation** from the server, shown under the field ![Validation](docs/screenshots/05-validation.png) | |
 
-The data in the screenshots is made-up sample data.
-
-## AI-assisted development
-
-> **TODO (Ayan): fill in this section yourself, in your own words, before submitting.** Describe 3–5 things you did with Code0 while building or understanding this project. For each, give what you asked, what Code0 did, and what you checked yourself. Be clear about which tools you used and for what.
-
-### Activity 1: …
-
-- **What I asked Code0:**
-- **What it did:**
-- **What I checked myself, and the result:**
-
-### Activity 2: …
-
-### Activity 3: …
-
-### What I learned about working with AI tools
+Screenshots use sample data.
 
 ## Known limitations and next steps
 
 - No password reset or email verification yet.
 - The token is stored in `localStorage`. An httpOnly cookie would protect it better against XSS.
 - No deployment yet. The client could go to Vercel or Netlify and the API to Render, with `VITE_API_URL` pointing at the API.
-- Possible features: reminders before deadlines, CSV export, and a Kanban board view by status.
+- Possible features: deadline reminders and a Kanban board grouped by status.
