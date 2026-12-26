@@ -10,6 +10,7 @@ Internship Tracker is a full-stack **MERN** app for organizing internship applic
 - **Applications:** Add, edit, or delete entries with the company, role, location, status, application date, deadline, job link, stipend, and notes.
 - **Six stages:** Move applications through Wishlist, Applied, Assessment, Interview, Offer, or Rejected. Each stage has its own colour.
 - **Search, filter, and sort:** Find applications by company, role, or location; filter by status; and sort by date, deadline, or company. Results are paginated at 10 per page, and filters stay in the URL so you can refresh or bookmark a view.
+- **CSV export:** Download all your applications as a CSV file. Values are escaped so spreadsheet apps don’t run them as formulas.
 - **Dashboard:** See application totals, items in progress, interviews, offers, a breakdown by stage, and deadlines coming up in the next seven days.
 - **Validation:** The form checks required fields as you fill it out. The server validates every field too and returns messages beside the relevant inputs.
 - **Security:** Login and sign-up are rate-limited. Helmet sets security headers, CORS is restricted to the client, request bodies have a size limit, and login errors don’t reveal whether an email is registered.
