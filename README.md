@@ -14,7 +14,7 @@ Internship Tracker is a full-stack **MERN** app for organizing internship applic
 - **Dashboard:** See application totals, items in progress, interviews, offers, a breakdown by stage, and deadlines coming up in the next seven days.
 - **Validation:** The form checks required fields as you fill it out. The server validates every field too and returns messages beside the relevant inputs.
 - **Security:** Login and sign-up are rate-limited. Helmet sets security headers, CORS is restricted to the client, request bodies have a size limit, and login errors don’t reveal whether an email is registered.
-- **Tests:** 14 API tests using Vitest and Supertest with an in-memory MongoDB, plus 5 client tests using React Testing Library.
+- **Tests:** 19 API tests using Vitest and Supertest with an in-memory MongoDB, plus 9 client tests using React Testing Library.
 
 ## Tech stack
 
@@ -165,9 +165,40 @@ The API tests start a throwaway in-memory MongoDB (downloaded on the first run),
 
 Screenshots use sample data.
 
+## AI-assisted development
+
+I built this project with AI assistance. AI tools helped me write much of the first version of the code. I then used the Code0 extension in VS Code, with Claude as its AI provider, to understand the codebase, plan changes and add a feature. For every answer, I opened the files and lines it pointed to and checked them against the actual code. Screenshots of each activity are in my submission folder.
+
+### Activity 1: Tracing the login flow
+- **What I asked Code0:** to explain how login works, from the login form in the browser to the check that protects `/api/applications`, naming each file and function in order.
+- **What it did:** it searched the index, read 7 files and gave a 12-step trace: `AuthPage.jsx` → `AuthContext.jsx` (`login`) → `api/client.js` → `routes/auth.js` (`bcrypt.compare`, `signToken`) → the token in `localStorage` → the axios request interceptor → `middleware/auth.js` (`requireAuth`, `jwt.verify`) → queries filtered by `req.userId`.
+- **What I checked myself, and the result:** I opened the files and lines it named, including `requireAuth` at `middleware/auth.js:13` and `applicationsRouter.use(requireAuth)` at `routes/applications.js:12`. All of them were correct. One small issue: in its answer, a nested list under step 6 was numbered 4–7 instead of being indented. That is a formatting bug in Code0's chat, not in the content.
+
+### Activity 2: Impact analysis for a new status
+- **What I asked Code0:** what I would need to change to add a "Withdrawn" status, on both the server and the client, including styles and tests.
+- **What it did:** it listed every place with file and line. These included the second copy of `STATUSES` on the client (`lib/format.js:2`), which is easy to miss. They also included a logic bug the change would cause: the dashboard's "In progress" count (`Dashboard.jsx:33`) only subtracts Rejected and Offer, so Withdrawn would wrongly count as in progress. It also flagged the upcoming-deadlines filter (`routes/applications.js:74`), the badge colours, the tests and the README.
+- **What I checked myself, and the result:** I opened `format.js:2`, `Dashboard.jsx:33` and `applications.js:74`, and each matched what it said. I did not make this change; the activity was about understanding the impact.
+
+### Activity 3: Planning and building CSV export
+- **What I asked Code0:** to add an "Export CSV" button and a `GET /api/applications/export` endpoint that only returns the logged-in user's applications, with tests, and to plan first and wait for my approval.
+- **What it did:** it wrote a plan covering route order (before `/:id`), CSV escaping, protection against CSV formula injection, a UTF-8 marker so Excel shows `₹`, and tests. It also explained that a plain download link can't send the Bearer token, so the button has to fetch the file as a blob.
+- **What I changed in the plan:** before approving, I pointed out that with `responseType: 'blob'`, an error from the server arrives as a Blob, so `errorMessage()` would only show "Something went wrong." Code0 updated the plan with a `parseBlobError()` helper and tests for it, and I approved it.
+- **What I checked myself, and the result:** Code0 built it on a separate branch, and all tests passed (19 server, 9 client), as did the build. I read the diff, then tested it by hand with demo data: the file downloaded, opened correctly in Excel, kept commas inside cells, and showed a value typed as `=10000+5000` as plain text instead of running it. One thing I noticed: the file name uses the UTC date, so late at night in India it shows the previous day. Code0 had also mentioned this in its summary.
+
+### Activity 4: Security review
+- **What I asked Code0:** to review `routes/applications.js` and `middleware/auth.js` for any way one user could see or change another user's data, and for injection risks, with exact lines and no file changes.
+- **What it did:** it brought in a separate Security Reviewer agent and read the files itself at the same time, then compared the two sets of findings. It found no way to reach another user's data: every query is filtered by `req.userId`, get/update/delete go through `findOwned` (id **and** user), and the server sets `user` itself so a client can't reassign an application. It also found no database or regex injection, and the CSV export already guards against formula injection. It listed five low-risk fixes. The main ones: the job link accepts `javascript:` and `data:` URLs (`schemas.js:21-23`), the application routes have no rate limit, tokens can't be revoked before they expire, and `page` has no upper limit.
+- **What I checked myself, and the result:** I opened `applications.js:13`, `:48`, `:93`, `:114` and `:120`, and each one filters by the logged-in user as described. I also confirmed the link finding: the validator at `schemas.js:22` only checks that the value looks like a URL, so `javascript:alert(1)` passes. React 19 refuses to run `javascript:` links, so this can't be exploited today, but the check should still only allow http and https. I've noted these fixes as next steps.
+
+### What I learned about working with AI tools
+- Asking for file and line references makes an answer quick to check, and I checked every one.
+- A plan is worth reviewing before approving. The blob error case was missing from the first plan, and it was much easier to fix there than after the code was written.
+- Code0 was strongest at tracing code across files and finding every place a change touches. I still had to decide what was correct and test it myself.
+
 ## Known limitations and next steps
 
 - No password reset or email verification yet.
 - The token is stored in `localStorage`. An httpOnly cookie would protect it better against XSS.
 - No deployment yet. The client could go to Vercel or Netlify and the API to Render, with `VITE_API_URL` pointing at the API.
+- From the security review: only allow http/https job links, add a rate limit on the application routes, cap `page`, and make tokens revocable.
 - Possible features: deadline reminders and a Kanban board grouped by status.
